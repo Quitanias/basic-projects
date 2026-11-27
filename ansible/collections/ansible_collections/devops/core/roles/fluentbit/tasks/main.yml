@@ -15,13 +15,18 @@
   ansible.builtin.dnf:
     name: "{{ fluentbit_package }}"
     state: present
-  ignore_errors: true
+  register: fluentbit_pkg
+  # dnf state=present is idempotent, so a failure here is real unless the
+  # package is already installed. Tolerate only that case, explicitly.
+  failed_when:
+    - fluentbit_pkg.failed
+    - "'already installed' not in (fluentbit_pkg.msg | default(''))"
 
 - name: Configure and start Fluent Bit (skipped in docker tests)
+  when: ansible_virtualization_type | default('') not in ['docker', 'container']
   block:
     - name: Ensure Fluent Bit service is running
       ansible.builtin.service:
         name: "{{ fluentbit_service }}"
         state: started
         enabled: true
-  when: ansible_virtualization_type | default('') not in ['docker', 'container']

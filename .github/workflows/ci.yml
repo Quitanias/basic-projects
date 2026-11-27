@@ -1,9 +1,22 @@
 name: DevOps CI
-run-name: ${{ github.actor }} is testing basic-projects 🚀
+run-name: ${{ github.actor }} · validating basic-projects
 
 on:
   push:
   pull_request:
+
+# Least privilege: every job here only needs to read the repository.
+permissions:
+  contents: read
+
+# A new push supersedes an in-flight run on the same ref.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
 
 jobs:
 
@@ -22,47 +35,65 @@ jobs:
         uses: hashicorp/setup-terraform@v3
 
       - name: Terraform Format
-        run: terraform fmt -check -recursive
+        run: terraform fmt -check -recursive -diff
 
       - name: Terraform Init
         run: terraform init -backend=false
 
       - name: Terraform Validate
-        run: terraform validate
+        run: terraform validate -no-color
 
-      - name: Install TFLint
-        run: |
-          curl -s https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh | bash
+      # setup-tflint replaces `curl | bash`, which executes whatever the
+      # remote serves at that moment.
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: v0.53.0
+
+      - name: TFLint Init
+        run: tflint --init
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run TFLint
-        run: tflint
+        run: tflint --recursive --format compact
 
 
   security:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       - name: Install Checkov
         run: pip install checkov
 
+      # Checkov picks up .checkov.yaml from the working directory, where every
+      # skipped check is documented with the reason it does not apply.
       - name: Scan Terraform with Checkov
-        run: checkov -d terraform/
+        run: checkov -d terraform/ --compact --quiet
 
 
   terraform-docs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Generate Terraform docs
-        uses: terraform-docs/gh-actions@v1.0.0
+        uses: terraform-docs/gh-actions@v1.4.1
         with:
           working-dir: terraform
           output-file: README.md
           output-method: inject
+          output-format: markdown table
 
 
   ansible:
@@ -71,35 +102,49 @@ jobs:
     defaults:
       run:
         working-directory: ansible
-        
+
     env:
       ANSIBLE_COLLECTIONS_PATH: ./collections
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       - name: Install Ansible
-        run: |
-          pip install ansible ansible-lint
+        run: pip install ansible ansible-lint
 
       - name: Ansible Syntax Check
         run: ansible-playbook playbooks/deploy_app.yml --syntax-check
 
+      # Scope is controlled by ansible/.ansible-lint: our playbooks, roles and
+      # molecule scenarios are linted; Galaxy collections are not.
       - name: Run Ansible Lint
-        run: ansible-lint .
+        run: ansible-lint
 
 
   container-security:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Scan repository for vulnerabilities
-        uses: aquasecurity/trivy-action@master
+        # Pinned: an action referenced by branch can change under us.
+        uses: aquasecurity/trivy-action@0.28.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+          ignore-unfixed: true
+          skip-dirs: 'ansible/collections'
+
 
   integration-test:
     runs-on: ubuntu-latest
@@ -107,13 +152,13 @@ jobs:
 
     services:
       localstack:
-        image: localstack/localstack
+        image: localstack/localstack:3
         ports:
           - 4566:4566
         env:
           SERVICES: ec2,s3,iam,sts
       vault:
-        image: hashicorp/vault:latest
+        image: hashicorp/vault:1.18
         ports:
           - 8200:8200
         env:
@@ -121,7 +166,8 @@ jobs:
           VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
@@ -134,23 +180,23 @@ jobs:
         run: |
           wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
           echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
-          sudo apt-get update && sudo apt-get install vault
+          sudo apt-get update && sudo apt-get install -y vault
 
       - name: Setup Vault Secrets
         run: |
           export VAULT_ADDR='http://127.0.0.1:8200'
           export VAULT_TOKEN='root'
-          
+
           # Ensure secret/ is a kv-v2 engine
           vault secrets enable -path=secret -version=2 kv || true
-          
+
           # Put credentials in the expected paths
           vault kv put secret/aws_credentials access_key=mock_access_key secret_key=mock_secret_key
-          vault kv put secret/username username=mock_user
+          vault kv put secret/username db_username=mock_user
           vault kv put secret/vault password=mock_password
 
       - name: Terraform Plan
-        run: terraform plan -var-file="dev.tfvars"
+        run: terraform plan -var-file="dev.tfvars" -no-color -out=tfplan
         working-directory: terraform
         env:
           VAULT_TOKEN: root

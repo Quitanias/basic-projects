@@ -1,7 +1,7 @@
 ---
 - name: Install and configure docker on Amazon Linux 2023
   hosts: web
-  become: true  # Run tasks with sudo privileges
+  become: true # Run tasks with sudo privileges
   tags:
     - docker
   roles:

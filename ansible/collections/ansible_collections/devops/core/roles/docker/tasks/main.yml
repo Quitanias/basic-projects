@@ -9,10 +9,10 @@
     update_cache: true
 
 - name: Configure and start Docker (skipped in docker tests)
+  when: ansible_virtualization_type | default('') not in ['docker', 'container']
   block:
     - name: Start Docker service
       ansible.builtin.service:
         name: "{{ docker_service_name }}"
         state: started
         enabled: true
-  when: ansible_virtualization_type | default('') not in ['docker', 'container']

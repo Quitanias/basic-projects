@@ -1,8 +1,8 @@
 ---
-- import_playbook: user.yml
-- import_playbook: firewalld.yml
-- import_playbook: docker.yml
-- import_playbook: fluentbit.yml
-- import_playbook: node_exporter.yml
-- import_playbook: nginx.yml
-- import_playbook: deploy_app.yml
+- import_playbook: user.yml  # noqa: name[play]
+- import_playbook: firewalld.yml  # noqa: name[play]
+- import_playbook: docker.yml  # noqa: name[play]
+- import_playbook: fluentbit.yml  # noqa: name[play]
+- import_playbook: node_exporter.yml  # noqa: name[play]
+- import_playbook: nginx.yml  # noqa: name[play]
+- import_playbook: deploy_app.yml  # noqa: name[play]

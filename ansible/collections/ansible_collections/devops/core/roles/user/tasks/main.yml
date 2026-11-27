@@ -4,12 +4,12 @@
 
 - name: Create devops user
   ansible.builtin.user:
-    name: "{{ devops_username }}"
-    groups: "{{ devops_groups }}"
-    shell: "{{ devops_shell }}"
+    name: "{{ user_username }}"
+    groups: "{{ user_groups }}"
+    shell: "{{ user_shell }}"
     state: present
 
 - name: Add SSH key for devops user
   ansible.posix.authorized_key:
-    user: "{{ devops_username }}"
-    key: "{{ lookup('file', devops_pubkey_path) }}"
+    user: "{{ user_username }}"
+    key: "{{ lookup('file', user_pubkey_path) }}"

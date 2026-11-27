@@ -9,8 +9,6 @@
       changed_when: false
       failed_when: nginx_check.rc != 0
 
-
-
     - name: Verify Docker is installed
       ansible.builtin.command: docker -v
       register: docker_check

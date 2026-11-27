@@ -6,10 +6,10 @@
     update_cache: true
 
 - name: Configure and start nginx (skipped in docker tests)
+  when: ansible_virtualization_type | default('') not in ['docker', 'container']
   block:
     - name: Start nginx
       ansible.builtin.service:
         name: nginx
         state: started
         enabled: true
-  when: ansible_virtualization_type | default('') not in ['docker', 'container']

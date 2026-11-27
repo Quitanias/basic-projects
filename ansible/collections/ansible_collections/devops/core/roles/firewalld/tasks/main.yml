@@ -9,6 +9,7 @@
     update_cache: true
 
 - name: Configure and start firewalld (skipped in docker tests)
+  when: ansible_virtualization_type | default('') not in ['docker', 'container']
   block:
     - name: Start firewalld service
       ansible.builtin.service:
@@ -21,4 +22,3 @@
         service: http
         permanent: true
         state: enabled
-  when: ansible_virtualization_type | default('') not in ['docker', 'container']

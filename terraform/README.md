@@ -42,3 +42,8 @@ Notes and best practices
 - If you need to preserve existing state after renaming resources, use `terraform state mv` to map old resource addresses to the new ones before applying, which avoids recreation or destruction of resources.
 
 Thank you for reviewing this project. The local simulation pattern, Vault integration for secrets, and modular Terraform layout are intended to make technical evaluation straightforward.
+
+## Requirements
+
+<!-- BEGIN_TF_DOCS -->
+<!-- END_TF_DOCS -->

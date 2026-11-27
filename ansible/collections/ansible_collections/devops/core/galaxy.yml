@@ -1,7 +1,16 @@
+---
 namespace: devops
 authors:
   - Andreia Quitanias
 description: Ansible Galaxy Collection with roles for EL8
+license:
+  - MIT
+license_file: LICENSE
+repository: https://github.com/Quitanias/basic-projects
+tags:
+  - linux
+  - infrastructure
+  - monitoring
 name: core
 version: 1.0.0
 readme: README.md

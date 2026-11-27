@@ -17,6 +17,7 @@
   ansible.builtin.get_url:
     url: "{{ node_exporter_url }}"
     dest: /tmp/node_exporter.tar.gz
+    mode: "0644"
 
 - name: Extract binary
   ansible.builtin.unarchive:
@@ -28,12 +29,13 @@
   ansible.builtin.copy:
     src: "/tmp/{{ node_exporter_archive_dir }}/node_exporter"
     dest: "{{ node_exporter_install_path }}"
-    mode: '0755'
+    mode: "0755"
     remote_src: true
 
 - name: Create systemd service file for node_exporter
   ansible.builtin.copy:
     dest: /etc/systemd/system/node_exporter.service
+    mode: "0644"
     content: |
       [Unit]
       Description=Node Exporter
@@ -47,10 +49,10 @@
       WantedBy=default.target
 
 - name: Configure and start node exporter (skipped in docker tests)
+  when: ansible_virtualization_type | default('') not in ['docker', 'container']
   block:
     - name: Start node exporter
       ansible.builtin.systemd:
         name: node_exporter
         enabled: true
         state: started
-  when: ansible_virtualization_type | default('') not in ['docker', 'container']

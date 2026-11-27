@@ -1,7 +1,23 @@
-# Create Resource Instance 
+# Create Resource Instance
 resource "aws_instance" "app_server" {
   ami           = var.ami
   instance_type = var.instance_type
+
+  # IMDSv2 only: IMDSv1 is reachable by SSRF from any process on the host,
+  # which is how credentials get exfiltrated. There is no reason to keep it.
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
+  ebs_optimized = true
+  monitoring    = true
+
+  root_block_device {
+    encrypted   = true
+    volume_type = var.volume_type
+  }
 
   provisioner "local-exec" {
     command = "cd ../ansible && ansible-playbook -i ${self.private_ip}, playbooks/app.yml"
