@@ -1,0 +1,29 @@
+# Checkov baseline for a deliberate local AWS lab (LocalStack emulation).
+#
+# Every entry below is a limitation of the lab, not an accepted production
+# risk. If this repository were ever pointed at a real account, all of these
+# skips would have to be removed before the first apply.
+skip-check:
+  # LocalStack Community Edition does not emulate customer-managed KMS keys.
+  # The EBS volume and S3 bucket are still encrypted (aws-ebs-byok / SSE-S3).
+  - CKV_AWS_189 # EBS encrypted with a customer-managed KMS key
+  - CKV_AWS_145 # S3 default encryption with a customer-managed KMS key
+  - CKV_AWS_354 # RDS Performance Insights encrypted with a customer-managed KMS key
+
+  # Disposable single-region bucket that stores no data and has no consumer.
+  - CKV_AWS_18 # S3 access logging: there is no log destination bucket in the lab
+  - CKV_AWS_144 # S3 cross-region replication: the lab is single-region by design
+  - CKV2_AWS_61 # S3 lifecycle configuration: the bucket holds no data
+  - CKV2_AWS_62 # S3 event notifications: nothing consumes them
+
+  # Hosts are configured by Ansible and make no AWS API calls, so handing them
+  # an instance profile would grant permissions the workload never uses.
+  - CKV2_AWS_41 # EC2 instance with an attached IAM role
+
+  # Enhanced monitoring needs a dedicated IAM role that LocalStack Community
+  # Edition does not emulate, and the lab has no CloudWatch consumer.
+  - CKV_AWS_118 # RDS enhanced monitoring
+
+  # Deletion protection would block `terraform destroy` on a lab that is torn
+  # down and rebuilt constantly. Production sets it through a variable.
+  - CKV_AWS_293 # RDS deletion protection
