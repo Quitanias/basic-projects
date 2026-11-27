@@ -33,6 +33,11 @@ jobs:
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
+        with:
+          # O CI tem de usar uma versão que satisfaça required_version
+          # em terraform/versions.tf ("~> 1.14.0"). Sem pin, a action instala
+          # a última release e o init falha a validar a constraint.
+          terraform_version: "1.14.6"
 
       - name: Terraform Format
         run: terraform fmt -check -recursive -diff
@@ -136,7 +141,7 @@ jobs:
 
       - name: Scan repository for vulnerabilities
         # Pinned: an action referenced by branch can change under us.
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
@@ -171,6 +176,11 @@ jobs:
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
+        with:
+          # O CI tem de usar uma versão que satisfaça required_version
+          # em terraform/versions.tf ("~> 1.14.0"). Sem pin, a action instala
+          # a última release e o init falha a validar a constraint.
+          terraform_version: "1.14.6"
 
       - name: Terraform Init
         run: terraform init
